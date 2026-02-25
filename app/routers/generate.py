@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from enum import Enum
@@ -11,9 +11,10 @@ import os
 from pathlib import Path
 from service.generate import extract_data, create_excel_card_fire, create_reports
 from app.config import TEMPLATES_DIR
+from app.dependencies import validate_card_dates
+
 
 router = APIRouter(prefix="/api/generate", tags=["generate"])
-
 
 
 class GenerateRequest(BaseModel):
@@ -34,7 +35,11 @@ TEMPLATE_SELECTION = {
 }
 
 @router.post("/docx/{id_author}/{type_document}")
-async def generate_doc(id_author: int, type_document: DocumentType, card: CardFireModel):
+async def generate_doc(
+    id_author: int, 
+    type_document: DocumentType, 
+    card: CardFireModel = Depends(validate_card_dates)
+):
    
     print(id_author)
     # TODO сделать класс Автор?

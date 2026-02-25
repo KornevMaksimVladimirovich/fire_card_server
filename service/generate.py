@@ -497,7 +497,7 @@ def fill_participant(participant, sheet, begin_cell, len_interval):
 def veiw_none(value):
     if value is None:
         return 0
-    return 0
+    return value
 
 jinja_env = jinja2.Environment()
 jinja_env.filters['veiw_none'] = veiw_none

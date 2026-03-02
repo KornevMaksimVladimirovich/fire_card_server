@@ -534,6 +534,17 @@ def create_reports(card_fire: CardFireModel, author, path_to_template):
     # print(f'{number_unit=}')
     # "water_supply_type",
     #     "Способ использования": "water_supply_using"
+    # Создаю список участвующих РТП с должностью званием фамилией
+    dict_rtp = {rtp['id']: rtp for rtp in get_list_rtp()}
+    list_using_rtp = []
+    for rtp_id in card_fire.list_rtp:
+        # print(rtp_id)
+        rtp = dict_rtp[int(rtp_id.name)]
+        list_using_rtp.append(rtp)
+        # rtp_for_note += f'РТП{number_rtp} {rtp["post"] or ""} {rtp["rank"] or ""} {rtp["name"] or ""} '
+        # dict_rtp[int(rtp_id.name)]
+        # list_rtp
+
     context = {
         'card_fire': card_fire,
         'number_unit': number_unit,
@@ -548,6 +559,7 @@ def create_reports(card_fire: CardFireModel, author, path_to_template):
         'number_unit_gdzs': number_unit_gdzs,
         'type_and_count_ff_technic': type_and_count_ff_technic,
         'firefightiter_count' : firefightiter_count,
+        'list_using_rtp': list_using_rtp,
     }
     doc = DocxTemplate(path_to_template)
     doc.render(context, jinja_env, autoescape=True)

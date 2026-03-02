@@ -75,6 +75,7 @@ async function loadReferenceData() {
     fullBarrelOptions = parametersFF['barrel']
     fullWaterSupplyTypeOptions = parametersFF['water_supply_type']
     fullWaterSupplyUsingOptions = parametersFF['water_supply_using']
+    fullGasiOptions = parametersFF['gasi']
     fullRtpOfficerCategories = parametersFF['rtp_officer_categories']
     rangeFireOptions = parametersFF['range_fire']
     

@@ -263,8 +263,8 @@ function populateSelect(selectId, options, defaultValue, preserveValue = false) 
     if (defaultValue === null){
         const option = document.createElement('option');
         option.selected = true;
-        option.disabled = true;
-        option.hidden = true;
+        // option.disabled = true;
+        // option.hidden = true;
         select.appendChild(option);
     }
     options.forEach(opt => {

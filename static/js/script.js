@@ -32,6 +32,7 @@ let rangeFireOptions = [];
 
 async function loadParametersFF() {
     let saved = localStorage.getItem('parametersFF')
+    // saved = null; TODO програмное обновление parametersFF
     let parametersFF = null;
     if (saved != null){
         try {
@@ -156,7 +157,9 @@ function refreshAllSelects() {
     populateSelect('source_msg', sourceMsgOptions, null, true);
     populateSelect('municipal_obj', municipalOptions, 'Карабашский ГО', true);
     populateSelect('type_city', typeCityOptions, 'Город', true);
-    populateSelect('fire_obj', fireObjOptions, null, true);
+    // populateSelect('fire_obj', fireObjOptions, null, true);
+    // Вызов функции создания многоуровневого списка
+    populateGroupedSelect('fire_obj', fireObjOptions, fireObjCategories, null, true);
     populateSelect('land_category', landCategoryOptions, 'Земли населенных пунктов', true);
     populateSelect('form_of_ownership', formOfOwnershipOptions, 'Вид формы собственности не установлен', true);
     populateSelect('reason', reasonOptions, 'Неустановленные причины', true);
@@ -242,7 +245,8 @@ function populateAllStaticSelects() {
     populateSelect('source_msg', sourceMsgOptions, 'Система-112');
     populateSelect('municipal_obj', municipalOptions, 'Карабашский ГО');
     populateSelect('type_city', typeCityOptions, 'Город');
-    populateSelect('fire_obj', fireObjOptions, null);
+    // populateSelect('fire_obj', fireObjOptions, null);
+    populateGroupedSelect('fire_obj', fireObjOptions, fireObjCategories, null, true);
     populateSelect('land_category', landCategoryOptions, 'Земли населенных пунктов');
     populateSelect('form_of_ownership', formOfOwnershipOptions, 'Вид формы собственности не установлен');
     populateSelect('reason', reasonOptions, 'Неустановленные причины');
@@ -369,7 +373,7 @@ function createWorkerBlock(workerData = null) {
     workerDiv.innerHTML = `
         <div class="col-md-5">
             <select class="form-select worker-type" required>
-                ${workerOptions.map(opt => `<option value="${opt.code}" ${workerData && workerData.worker === opt.name ? 'selected' : ''}>${opt.name}</option>`).join('')}
+                ${workerOptions.map(opt => `<option value="${opt.code}" ${workerData && workerData.worker === opt.code ? 'selected' : ''}>${opt.name}</option>`).join('')}
             </select>
         </div>
         <div class="col-md-3">

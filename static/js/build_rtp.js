@@ -6,14 +6,14 @@ window.rtpList = [];
 async function loadRtpList() {
     try {
         const response = await fetch(`${API_BASE}/rtp`);
-        console.log(response);
+        // console.log(response);
         
         if (!response.ok) throw new Error('Ошибка загрузки списка РТП');
         window.rtpList = await response.json();
-        console.log(window.rtpList);
+        // console.log(window.rtpList);
         
         refreshAllRtpSelects();
-        fillRtpSelect(); // обновить выпадающий список составителей
+        // fillRtpSelect(); // обновить выпадающий список составителей
     } catch (error) {
         console.error('Не удалось загрузить список РТП:', error);
         window.rtpList = [];
@@ -31,6 +31,37 @@ async function saveRtpToServer(rtpData) {
     });
     if (!response.ok) throw new Error('Ошибка сохранения РТП');
     return await response.json(); // ожидаем объект с присвоенным id
+}
+
+// Обновить существующего РТП на сервере
+async function updateRtpOnServer(rtpId, rtpData) {
+    const response = await fetch(`${API_BASE}/rtp/${rtpId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(rtpData)
+    });
+    if (!response.ok) {
+        if (response.status === 404) {
+            throw new Error('РТП не найден');
+        }
+        throw new Error('Ошибка обновления РТП');
+    }
+    return await response.json(); // возвращает обновлённый объект
+}
+
+// Удалить РТП на сервере
+async function deleteRtpOnServer(rtpId) {
+    const response = await fetch(`${API_BASE}/rtp/${rtpId}`, {
+        method: 'DELETE'
+    });
+    if (!response.ok) {
+        if (response.status === 404) {
+            throw new Error('РТП не найден');
+        }
+        throw new Error('Ошибка удаления РТП');
+    }
+    // при статусе 204 No Content ответ пустой
+    return true;
 }
 
 // ================== Работа с выпадающим списком составителей ==================
@@ -120,6 +151,108 @@ document.addEventListener('DOMContentLoaded', () => {
     if (genBtn) {
         genBtn.addEventListener('click', onGenerateDocument);
     }
+
+    // ================== Обработчик создания нового РТП (модальное окно) ==================
+    document.getElementById('saveNewRtpBtn')?.addEventListener('click', async () => {
+        // Элементы формы
+        const nameInput = document.getElementById('newRtpName');
+        const categorySelect = document.getElementById('newRtpCategory');
+        const rankSelect = document.getElementById('newRtpRank');
+        const postInput = document.getElementById('newRtpPost');
+        const saveBtn = document.getElementById('saveNewRtpBtn');
+        const cancelBtn = document.querySelector('#createRtpModal .btn-secondary[data-bs-dismiss="modal"]');
+        const closeBtn = document.querySelector('#createRtpModal .btn-close');
+        const spinner = document.getElementById('loadingSpinner');
+        const editingRtpId = document.getElementById('editingRtpId').value;
+
+        // Функция для управления состоянием загрузки
+        const setLoadingState = (isLoading) => {
+            saveBtn.disabled = isLoading;
+            if (cancelBtn) cancelBtn.disabled = isLoading;
+            if (closeBtn) closeBtn.disabled = isLoading;
+            nameInput.disabled = isLoading;
+            categorySelect.disabled = isLoading;
+            rankSelect.disabled = isLoading;
+            postInput.disabled = isLoading;
+            spinner.style.display = isLoading ? 'block' : 'none';
+        };
+
+        // Сбор данных (до блокировки, чтобы значения уже были считаны)
+        const name = nameInput.value.trim();
+        const rtp_officer_category = categorySelect.value;
+        const rank = rankSelect.value || ' ';
+        const post = postInput.value.trim();
+
+        if (!name || !rtp_officer_category || !post) {
+            alert('Заполните все поля');
+            return;
+        }
+
+        const newRtpData = { name, rtp_officer_category, rank, post };
+
+        try {
+            // Блокируем интерфейс и показываем спиннер
+            setLoadingState(true);
+            // await sleep(5000);
+            // Отправка на сервер
+            if (editingRtpId){
+                await updateRtpOnServer(editingRtpId, newRtpData) 
+            }else {
+                const idSavedRtp = await saveRtpToServer(newRtpData);
+                console.log('idSavedRtp', idSavedRtp);
+            }
+            loadRtpList()
+            // Добавляем полученный объект в локальный массив
+            // newRtpData['id'] = idSavedRtp['id'];
+            // console.log(newRtpData);
+            
+            // window.rtpList.push(newRtpData);
+
+            // Обновляем все селекты РТП
+            refreshAllRtpSelects();
+
+            // Закрываем модальное окно (Bootstrap 5)
+            const modal = bootstrap.Modal.getInstance(document.getElementById('createRtpModal'));
+            modal.hide();
+
+            // Очищаем поля формы
+            nameInput.value = '';
+            categorySelect.value = '';
+            rankSelect.value = '';
+            postInput.value = '';
+        } catch (error) {
+            console.error('Ошибка:', error);
+            alert('Не удалось сохранить РТП. Попробуйте снова.');
+        } finally {
+            // В любом случае разблокируем интерфейс (если окно уже закрыто, это не страшно)
+            setLoadingState(false);
+        }
+    });
+
+
+    // Обработчик на кнопку "Редактировать"
+    document.getElementById('editRtpBtn').addEventListener('click', function() {
+        const select = document.getElementById('rtpSelect');
+        const selectedId = select.value;
+        if (!selectedId) {
+            alert('Выберите РТП для редактирования');
+            return;
+        }
+        openEditRtpModal(selectedId);
+    });
+
+    // Обработчик на кнопку "Удалить"
+    document.getElementById('deleteRtpBtn').addEventListener('click', deleteRtp);
+
+    // Перехватываем открытие модального окна по кнопке "Создать нового РТП", чтобы сбросить форму
+    document.querySelectorAll('[data-bs-target="#createRtpModal"]').forEach(button => {
+        button.addEventListener('click', function() {
+            // console.log("фыыыфы", document.getElementById('saveNewRtpBtn').textContent);
+            resetRtpModalToCreate();
+    });
+});
+
+
 });
 
 
@@ -131,56 +264,24 @@ function refreshAllRtpSelects() {
         fillRtpSelect(select);
         toggleGenerateButton(); 
     }
-    select = document.getElementById('#rtpContainerInParticipants .rtp-name');
-    if (select) fillRtpSelect(select);
+    select = document.getElementById('rtpSelect');
+    if (select){
+        fillRtpSelect(select);
+        // toggleGenerateButton();
+    }
+    containersWithRTP = document.querySelectorAll('#rtpContainerInParticipants .rtp-name');
+    // console.log(containersWithRTP);
+    containersWithRTP.forEach(container => {
+        console.log(container);
+        fillRtpSelect(container); });
+    
+    // if (select) fillRtpSelect(select);
 }
 
-// ================== Обработчик создания нового РТП (модальное окно) ==================
-document.getElementById('saveNewRtpBtn')?.addEventListener('click', async () => {
-    // Собираем данные из формы
-    const name = document.getElementById('newRtpName').value.trim();
-    const rtp_officer_category = document.getElementById('newRtpCategory').value;
-    const rank = document.getElementById('newRtpRank').value;
-    const post = document.getElementById('newRtpPost').value.trim();
-
-    if (!name || !rtp_officer_category || !rank || !post) {
-        // rank для работников не нужен
-        alert('Заполните все поля');
-        return;
-    }
-
-    let newRtpData = { name, rtp_officer_category, rank, post };
-
-    try {
-        // Отправляем на сервер
-        const idSavedRtp = await saveRtpToServer(newRtpData);
-
-        // Добавляем полученный объект в локальный массив
-        console.log('idSavedRtp', idSavedRtp);
-        
-        newRtpData['id'] = idSavedRtp['id'];
-        window.rtpList.push(newRtpData);
-
-        // Обновляем все селекты РТП
-        refreshAllRtpSelects();
-
-        // Закрываем модальное окно (Bootstrap 5)
-        const modal = bootstrap.Modal.getInstance(document.getElementById('createRtpModal'));
-        modal.hide();
-
-        // Очищаем поля формы
-        document.getElementById('newRtpName').value = '';
-        document.getElementById('newRtpCategory').value = '';
-        document.getElementById('newRtpRank').value = '';
-        document.getElementById('newRtpPost').value = '';
-    } catch (error) {
-        console.error('Ошибка:', error);
-        alert('Не удалось сохранить РТП. Попробуйте снова.');
-    }
-});
 
 // Массив званий (от мл.сержанта до полковника)
 const rankOptions = [
+    ' ', // для вольнонаемных
     "младший сержант внутренней службы",
     "сержант внутренней службы",
     "старший сержант внутренней службы",
@@ -218,3 +319,73 @@ function populateRtpRankSelect() {
         select.appendChild(option);
     });
 }
+
+
+// Удаление РТП
+async function deleteRtp() {
+    const select = document.getElementById('rtpSelect');
+    const selectedId = select.value;
+    console.log(selectedId);
+    
+    if (!selectedId) {
+        alert('Выберите РТП для удаления');
+        return;
+    }
+
+    if (!confirm('Вы уверены, что хотите удалить этого руководителя?')) return;
+    await deleteRtpOnServer(selectedId)
+    loadRtpList()
+            // Обновляем все селекты РТП
+    refreshAllRtpSelects();
+
+}
+
+
+
+// Открытие модального окна для редактирования РТП
+function openEditRtpModal(rtpId) {
+    // const rtpList = JSON.parse(localStorage.getItem('rtpList') || '[]');
+    const rtp = window.rtpList.find(r => r.id == rtpId);
+    if (!rtp) return;
+    console.log(rtp, rtpOfficerCategories);
+    // rtpOfficerCategories.forEach(category => {})
+    // Заполняем поля
+    document.getElementById('newRtpName').value = rtp.name;
+    setSelectByText('newRtpCategory', rtp.category);
+    setSelectByText('newRtpRank', rtp.rank);
+    setSelectByText('newRtpCategory', rtp.rtp_officer_category);
+    document.getElementById('newRtpPost').value = rtp.post;
+    document.getElementById('editingRtpId').value = rtp.id;
+
+    // Меняем текст кнопки сохранения
+    document.getElementById('saveNewRtpBtn').textContent = 'Обновить';
+    
+    // Показываем модальное окно
+    const modal = new bootstrap.Modal(document.getElementById('createRtpModal'));
+    modal.show();
+}
+
+// Сброс формы модального окна к состоянию "создание"
+
+function buildEmptySelect(selectId){
+    const select = document.getElementById(selectId)
+    const option = document.createElement('option');
+    option.selected = true;
+    option.disabled = true;
+    option.hidden = true;
+    select.appendChild(option);
+}
+
+
+function resetRtpModalToCreate() {
+    document.getElementById('newRtpName').value = '';
+    buildEmptySelect('newRtpCategory');
+     buildEmptySelect('newRtpRank');
+    
+    // document.getElementById('newRtpCategory').selectedIndex = 0;
+    // document.getElementById('newRtpRank').selectedIndex = 0;
+    document.getElementById('newRtpPost').value = '';
+    document.getElementById('editingRtpId').value = '';
+    document.getElementById('saveNewRtpBtn').textContent = 'Сохранить и добавить';
+}
+

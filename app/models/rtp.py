@@ -7,6 +7,7 @@ from app.references import _code_tables
 
 class Rank(str, Enum):
     """Звания внутренней службы"""
+    CIVILIAN = ' ' # для вольнонаемных
     JUNIOR_SERGEANT = "младший сержант внутренней службы"
     SERGEANT = "сержант внутренней службы"
     SENIOR_SERGEANT = "старший сержант внутренней службы"

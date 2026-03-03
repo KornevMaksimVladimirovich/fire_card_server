@@ -1,4 +1,5 @@
 import json
+from typing import Optional
 from app.database import get_db
 from app.models.card import CardFireModel
 from app.models import RTPModel
@@ -74,3 +75,34 @@ def get_rtp(rtp_id: int) -> dict:
     with get_db() as conn:
         row = conn.execute("SELECT name, rank, post FROM rtp WHERE id = ?", (rtp_id,)).fetchone()
         return row
+    
+def update_rtp(rtp_id: int, rtp: RTPModel) -> Optional[dict]:
+    """
+    Обновляет запись RTP по ID.
+    Возвращает обновлённую запись в виде словаря или None, если запись не найдена.
+    """
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE rtp SET name=?, rank=?, rtp_officer_category=?, post=? WHERE id=?",
+            (rtp.name, rtp.rank, rtp.rtp_officer_category, rtp.post, rtp_id)
+        )
+        conn.commit()
+        if cur.rowcount == 0:
+            return None
+        # Получаем обновлённую запись
+        row = conn.execute(
+            "SELECT id, name, rank, rtp_officer_category, post FROM rtp WHERE id = ?",
+            (rtp_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def delete_rtp(rtp_id: int) -> bool:
+    """
+    Удаляет запись RTP по ID.
+    Возвращает True, если запись была удалена, иначе False.
+    """
+    with get_db() as conn:
+        cur = conn.execute("DELETE FROM rtp WHERE id = ?", (rtp_id,))
+        conn.commit()
+        return cur.rowcount > 0

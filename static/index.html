@@ -99,7 +99,7 @@
                 <div class="row mt-3">
                     <div class="col-md-3">
                         <label for="fire_obj" class="form-label">Объект пожара</label>
-                        <select class="form-select" id="fire_obj"></select>
+                        <select class="form-select" id="fire_obj" name="fire_obj"></select>
                     </div>
                     <div class="col-md-6">
                         <label for="info" class="form-label">Наименование</label>
@@ -705,15 +705,43 @@
                 </div>
             </div> <!-- закрыли четвёртый row -->
             </div>
-             <!-- Вкладка 8: Настройки -->
+            <!-- Вкладка 8: Настройки -->
             <div class="tab-pane fade" id="settings" role="tabpanel">
-                <button class="btn btn-primary mt-3 ms-2" data-bs-toggle="modal" data-bs-target="#createRtpModal">Создать РТП</button>
+                <!-- Блок управления РТП -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5>Управление руководителями тушения пожара (РТП)</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-end">
+                            <div class="col-md-6">
+                                <label for="rtpSelect" class="form-label">Выберите РТП</label>
+                                <select class="form-select" id="rtpSelect">
+                                    <option value="">-- Выберите РТП --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-primary w-100" id="editRtpBtn">Редактировать</button>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-danger w-100" id="deleteRtpBtn">Удалить</button>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col">
+                                <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createRtpModal">+ Создать нового РТП</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="mt-4">
+
                 <h3>Настройка отображаемых значений в выпадающих списках</h3>
                 <p>Отметьте галочками значения, которые должны отображаться в списках. Изменения применяются сразу.</p>
                 <div id="settings-container" class="accordion"></div>
                 <button class="btn btn-secondary mt-3" id="resetSettingsBtn">Сбросить все настройки</button>
             </div>
-
         </div>
 
         <!-- Кнопки сохранения -->
@@ -733,6 +761,13 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <div id="loadingSpinner" class="text-center" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
+                    <span>Сохранение...</span>
+                </div>
+                <input type="hidden" id="editingRtpId" value="">
                 <div class="mb-3">
                     <label for="newRtpName" class="form-label">ФИО</label>
                     <input type="text" class="form-control" id="newRtpName" placeholder="Иванов И.И.">
@@ -763,11 +798,12 @@
 </div>
 
     <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>\
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Наш скрипт -->
     <script src="js/build_rtp.js"></script>
     <script src="js/fire_reference_data.js"></script>
     <script src="js/settings.js"></script>
+    <script src="js/option_select.js"></script>
     <script src="js/script.js"></script>
     <script src="js/loads_card.js"></script>
     <script src="js/stages _firefighters.js"></script>
